@@ -1,0 +1,157 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    background-color: #FFFAF7;
+    color: #351326;
+  }
+}
+
+@keyframes vuna-dropdown-down {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vuna-dropdown-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.vuna-dropdown-animate-down {
+  transform-origin: top center;
+  animation: vuna-dropdown-down 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.vuna-dropdown-animate-up {
+  transform-origin: bottom center;
+  animation: vuna-dropdown-up 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes vuna-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vuna-modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes vuna-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes vuna-slide-top-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.vuna-fade-in {
+  animation: vuna-fade-in 180ms ease-out both;
+}
+
+.vuna-modal-in {
+  animation: vuna-modal-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.vuna-card-in {
+  animation: vuna-card-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.vuna-slide-top-in {
+  animation: vuna-slide-top-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vuna-dropdown-animate-down,
+  .vuna-dropdown-animate-up,
+  .vuna-fade-in,
+  .vuna-modal-in,
+  .vuna-card-in,
+  .vuna-slide-top-in {
+    animation: none;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #F5C9D8;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #C52D64;
+}
+
+.vuna-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(197, 45, 100, 0.4) transparent;
+}
+
+.vuna-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.vuna-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.vuna-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #F5C9D8;
+  border-radius: 9999px;
+}
+
+.vuna-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(197, 45, 100, 0.55);
+}
