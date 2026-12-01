@@ -2,7 +2,7 @@
 
 > A romantic, premium, youthful dating application exclusively designed for Veritas University Abuja students aged 18 and older.
 
-VunaChemistry is built with **Next.js 14 App Router**, **TypeScript**, **Tailwind CSS**, and a pluggable backend architecture supporting both an isolated **Fictional Demo Mode** (`vuna-demo-v1`) and a secure, production-grade **Supabase Backend** (Auth, PostgreSQL with Row-Level Security, Storage, and Realtime messaging).
+VunaChemistry is built with **Next.js 14 App Router**, **TypeScript**, **Tailwind CSS**, and **Supabase** for authentication, PostgreSQL with Row-Level Security, Storage, and Realtime messaging. It does not ship fictional profiles, simulated matches, or browser-only demo data.
 
 ---
 
@@ -33,7 +33,7 @@ VunaChemistry is built with **Next.js 14 App Router**, **TypeScript**, **Tailwin
 
 ---
 
-## 2. Architecture & Dual Backend Adapter
+## 2. Production Backend
 
 VunaChemistry implements an explicit backend adapter interface (`ChemistryBackend` in `src/lib/backend/contracts.ts`):
 
@@ -57,7 +57,6 @@ export interface ChemistryBackend {
   // Discovery & Decisions
   getDiscoveryQueue(filters?: { interestedIn?: InterestedIn; departmentId?: string }): Promise<Profile[]>;
   recordDecision(targetId: string, decision: 'like' | 'pass'): Promise<DecisionResult>;
-  resetDiscovery(): Promise<void>;
 
   // Likes & Matches
   getIncomingLikes(): Promise<Profile[]>;
@@ -88,15 +87,9 @@ export interface ChemistryBackend {
 }
 ```
 
-### Modes of Operation:
-1. **Demo Mode (`NEXT_PUBLIC_APP_MODE=demo`):**
-   - Out of the box, runs with fictional demo profiles (Amara, David, Zara, Tobi).
-   - Preserves state in namespaced browser `localStorage` (`vuna-demo-v1`).
-   - Simulates preconfigured incoming likes (Amara, David, Tobi like you back!).
-   - Demonstrates instant match celebration dialogs, message threads, block/report workflows, and demo administration.
-2. **Production Mode (`NEXT_PUBLIC_APP_MODE=production`):**
-   - Connects to Supabase Auth, PostgreSQL tables, RLS policies, Storage buckets, and Realtime channels.
-   - Enforces atomic mutual match creation using the PostgreSQL stored procedure `record_profile_decision`.
+The app connects to Supabase when `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are present. Without those values, account, matching, and messaging actions stop with a clear configuration message rather than falling back to fabricated records.
+
+Mutual matches are created atomically by the PostgreSQL `record_profile_decision` procedure.
 
 ---
 
@@ -134,7 +127,7 @@ cp .env.example .env.local
 ```bash
 npm run dev
 ```
-Visit `http://localhost:3000` to preview the application in Demo mode.
+Visit `http://localhost:3000` after completing the Supabase configuration above.
 
 ### 4. Run Automated Tests
 ```bash

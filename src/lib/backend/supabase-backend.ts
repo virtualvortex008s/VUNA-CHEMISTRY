@@ -88,19 +88,35 @@ export class SupabaseBackend implements ChemistryBackend {
 
     const profile = await this.getProfile(user.id);
 
-    // Get user role
-    const { data: roleData } = await supabase
+    // Check privileged roles explicitly because a user can have multiple roles.
+    const { data: adminRole } = await supabase
       .from('user_roles')
       .select('role')
       .eq('user_id', user.id)
+      .eq('role', 'admin')
       .maybeSingle();
+
+    let accountRole = 'user';
+
+    if (adminRole) {
+      accountRole = 'admin';
+    } else {
+      const { data: moderatorRole } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
+        .eq('role', 'moderator')
+        .maybeSingle();
+
+      if (moderatorRole) accountRole = 'moderator';
+    }
 
     return {
       user: {
         id: user.id,
         email: user.email || '',
         name: profile?.displayName || user.user_metadata?.name || 'Student',
-        role: (roleData as any)?.role || 'user',
+        role: accountRole,
       },
       profile,
     };
@@ -122,7 +138,13 @@ export class SupabaseBackend implements ChemistryBackend {
         data: {
           name: params.name,
           university: params.universityId,
+          university_id: params.universityId,
           department: params.departmentId,
+          gender: params.gender,
+          interested_in: normalizeInterestedIn(params.interestedIn, params.gender),
+          date_of_birth: params.dateOfBirth,
+          age_confirmed: params.ageConfirmed,
+          conduct_accepted: params.conductAccepted,
         },
       },
     });
@@ -131,53 +153,8 @@ export class SupabaseBackend implements ChemistryBackend {
       return { user: null, session: null, error: authError?.message || 'Registration failed' };
     }
 
-    const userId = authData.user.id;
-    const resolvedUniversityId = await this.resolveUniversityId(supabase, params.universityId);
-    const resolvedDepartmentId = await this.resolveDepartmentId(
-      supabase,
-      params.departmentId,
-      resolvedUniversityId
-    );
-
-    // Create private account data
-    await supabase.from('account_private').insert({
-      user_id: userId,
-      date_of_birth: params.dateOfBirth,
-      age_confirmed_at: new Date().toISOString(),
-      conduct_accepted_at: new Date().toISOString(),
-    });
-
-    // Create user settings
-    await supabase.from('user_settings').insert({
-      user_id: userId,
-      discoverable: true,
-      match_notifications: true,
-      interested_in: normalizeInterestedIn(params.interestedIn, params.gender),
-    });
-
-    // Create account status
-    await supabase.from('account_status').insert({
-      user_id: userId,
-      status: 'active',
-    });
-
-    // Assign standard user role
-    await supabase.from('user_roles').insert({
-      user_id: userId,
-      role: 'user',
-    });
-
-    // Create initial profile
-    await supabase.from('profiles').insert({
-      id: userId,
-      display_name: params.name,
-      university_id: resolvedUniversityId,
-      department_id: resolvedDepartmentId,
-      gender: params.gender,
-      bio: '',
-      onboarding_completed_at: null,
-    });
-
+    // The database trigger creates the profile and account records atomically.
+    // Do not insert these records from the browser.
     return { user: authData.user, session: authData.session };
   }
 
@@ -243,6 +220,9 @@ export class SupabaseBackend implements ChemistryBackend {
         display_name,
         gender,
         bio,
+        university_id,
+        department_id,
+        department_name,
         onboarding_completed_at,
         created_at,
         updated_at,
@@ -252,7 +232,21 @@ export class SupabaseBackend implements ChemistryBackend {
       .eq('id', userId)
       .maybeSingle();
 
-    if (error || !profile) return null;
+    if (error) {
+      console.error('[VunaChemistry] Profile query failed:', {
+        userId,
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+      return null;
+    }
+
+    if (!profile) {
+      console.warn('[VunaChemistry] No profile row found for authenticated user:', userId);
+      return null;
+    }
 
     // Get primary photo
     const { data: photoData } = await supabase
@@ -284,7 +278,9 @@ export class SupabaseBackend implements ChemistryBackend {
       id: profile.id,
       displayName: profile.display_name,
       gender: profile.gender as any,
-      departmentName: (profile.department as any)?.name || 'General',
+      universityId: profile.university_id,
+      departmentId: profile.department_id || undefined,
+      departmentName: profile.department_name || (profile.department as any)?.name || 'General',
       universityName: (profile.university as any)?.name || 'Veritas University Abuja',
       bio: profile.bio || '',
       photoUrl,
@@ -302,6 +298,22 @@ export class SupabaseBackend implements ChemistryBackend {
     } = await supabase.auth.getUser();
     if (!user) throw new Error('Not authenticated');
 
+    const { data: existingProfile, error: existingProfileError } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (existingProfileError) {
+      throw new Error(`Could not check your profile: ${existingProfileError.message}`);
+    }
+
+    if (!existingProfile) {
+      throw new Error(
+        'Your profile record is missing. Please contact support so it can be restored securely.'
+      );
+    }
+
     const updatePayload: any = {
       updated_at: new Date().toISOString(),
     };
@@ -309,7 +321,54 @@ export class SupabaseBackend implements ChemistryBackend {
     if (profileUpdate.gender) updatePayload.gender = profileUpdate.gender;
     if (profileUpdate.bio !== undefined) updatePayload.bio = profileUpdate.bio;
 
-    await supabase.from('profiles').update(updatePayload).eq('id', user.id);
+    if (profileUpdate.departmentName !== undefined) {
+      const departmentName = profileUpdate.departmentName.trim();
+
+      if (!departmentName) {
+        throw new Error('Department name cannot be empty');
+      }
+
+      const { data: currentProfile, error: currentProfileError } = await supabase
+        .from('profiles')
+        .select('university_id')
+        .eq('id', user.id)
+        .single();
+
+      if (currentProfileError || !currentProfile?.university_id) {
+        throw new Error('Could not determine your university for department selection');
+      }
+
+      const { data: departments, error: departmentsError } = await supabase
+        .from('departments')
+        .select('id, name')
+        .eq('university_id', currentProfile.university_id);
+
+      if (departmentsError) {
+        throw new Error(`Could not verify department: ${departmentsError.message}`);
+      }
+
+      const matchingDepartment = departments?.find(
+        (department: { id: string; name: string }) =>
+          department.name.trim().toLowerCase() === departmentName.toLowerCase()
+      );
+
+      if (matchingDepartment) {
+        updatePayload.department_id = matchingDepartment.id;
+        updatePayload.department_name = null;
+      } else {
+        updatePayload.department_id = null;
+        updatePayload.department_name = departmentName;
+      }
+    }
+
+    const { error: profileUpdateError } = await supabase
+      .from('profiles')
+      .update(updatePayload)
+      .eq('id', user.id);
+
+    if (profileUpdateError) {
+      throw new Error(`Profile update failed: ${profileUpdateError.message}`);
+    }
 
     // Update interests if provided
     if (profileUpdate.interests) {
@@ -380,10 +439,14 @@ export class SupabaseBackend implements ChemistryBackend {
     if (!user) throw new Error('Not authenticated');
 
     await this.updateProfile(profileUpdate);
-    await supabase
+    const { error: onboardingError } = await supabase
       .from('profiles')
       .update({ onboarding_completed_at: new Date().toISOString() })
       .eq('id', user.id);
+
+    if (onboardingError) {
+      throw new Error(`Could not complete onboarding: ${onboardingError.message}`);
+    }
 
     const updated = await this.getProfile(user.id);
     if (!updated) throw new Error('Onboarding failed');
@@ -429,7 +492,18 @@ export class SupabaseBackend implements ChemistryBackend {
     }
 
     const { data: rawProfiles, error } = await query;
-    if (error || !rawProfiles) return [];
+    if (error) {
+      console.error('[VunaChemistry] Discovery query failed:', {
+        userId: user.id,
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+      return [];
+    }
+
+    if (!rawProfiles) return [];
 
     const candidates = rawProfiles.filter((p: any) => !decidedIds.has(p.id));
 
@@ -467,15 +541,6 @@ export class SupabaseBackend implements ChemistryBackend {
       matchId,
       matchedProfile,
     };
-  }
-
-  async resetDiscovery(): Promise<void> {
-    const supabase = this.getSupabase();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return;
-    await supabase.from('profile_decisions').delete().eq('actor_id', user.id);
   }
 
   async getIncomingLikes(): Promise<Profile[]> {
@@ -721,7 +786,14 @@ export class SupabaseBackend implements ChemistryBackend {
     if (settings.matchNotifications !== undefined) updatePayload.match_notifications = settings.matchNotifications;
     if (settings.interestedIn) updatePayload.interested_in = normalizeInterestedIn(settings.interestedIn);
 
-    await supabase.from('user_settings').update(updatePayload).eq('user_id', user.id);
+    const { error } = await supabase
+      .from('user_settings')
+      .update(updatePayload)
+      .eq('user_id', user.id);
+
+    if (error) {
+      throw new Error(`Settings update failed: ${error.message}`);
+    }
 
     return this.getSettings();
   }
@@ -834,7 +906,13 @@ export class SupabaseBackend implements ChemistryBackend {
       displayName: item.display_name,
       department: item.department?.name || 'General',
       status: item.status?.status || 'active',
-      role: item.role?.role || 'user',
+      role: Array.isArray(item.role)
+        ? (item.role.some((entry: any) => entry.role === 'admin')
+            ? 'admin'
+            : item.role.some((entry: any) => entry.role === 'moderator')
+              ? 'moderator'
+              : 'user')
+        : item.role?.role || 'user',
       createdAt: item.created_at,
     }));
   }

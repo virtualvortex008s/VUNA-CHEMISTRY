@@ -3,6 +3,7 @@ import { Cormorant_Garamond, DM_Sans, La_Belle_Aurore } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/features/auth/AuthContext';
 import { ToastProvider } from '@/components/feedback/StatusToast';
+import { BrandSplash } from '@/components/brand/BrandSplash';
 
 const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
@@ -54,7 +55,10 @@ export default function RootLayout({
     >
       <body className="bg-vuna-bg text-plum font-sans antialiased selection:bg-rose/20 selection:text-wine min-h-screen">
         <AuthProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            {children}
+            <BrandSplash />
+          </ToastProvider>
         </AuthProvider>
       </body>
     </html>

@@ -7,7 +7,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { ProfilePhoto } from '@/components/ui/ProfilePhoto';
 
 export function AppHeader() {
-  const { session, isDemo } = useAuth();
+  const { session } = useAuth();
   const profile = session.profile;
 
   return (
@@ -17,16 +17,10 @@ export function AppHeader() {
 
       {/* Right-side status and avatar */}
       <div className="flex items-center gap-4">
-        {isDemo ? (
-          <span className="bg-cream border border-blush/60 text-rose text-xs font-semibold px-3 py-1 rounded-full select-none">
-            18+ · Demo mode
-          </span>
-        ) : (
-          <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-stone-600 bg-cream px-3 py-1 rounded-full border border-blush/40">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            Veritas Campus
-          </span>
-        )}
+        <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-stone-600 bg-cream px-3 py-1 rounded-full border border-blush/40">
+          <span className="w-2 h-2 rounded-full bg-emerald-500" />
+          Veritas Campus
+        </span>
 
         <Link
           href="/profile"

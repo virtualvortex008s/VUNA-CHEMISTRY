@@ -52,7 +52,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
               </span>
             </div>
 
-            {/* Social proof: 3 overlapping circular demo avatars */}
+            {/* Community illustration */}
             <div className="flex items-center gap-4 pt-4 border-t border-wine/10 w-full">
               <div className="flex -space-x-2.5 overflow-hidden">
                 <img

@@ -8,9 +8,8 @@ import {
   ShieldAlert,
   CheckCircle2,
   AlertTriangle,
-  RotateCcw,
+  RefreshCw,
 } from 'lucide-react';
-import { PageHeading } from '@/components/layout/PageHeading';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Buttons';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useToast } from '@/components/feedback/StatusToast';
@@ -18,7 +17,7 @@ import { getBackend } from '@/lib/backend';
 import { AdminMetrics, CommunityAccount, ModerationReport } from '@/types/domain';
 
 export function AdminDashboardView() {
-  const { isDemo } = useAuth();
+  const { session, loading: authLoading } = useAuth();
   const { showToast } = useToast();
 
   const [stats, setStats] = useState<AdminMetrics>({
@@ -51,8 +50,10 @@ export function AdminDashboardView() {
   };
 
   useEffect(() => {
-    loadAdminData();
-  }, []);
+    if (session.user?.role === 'admin') {
+      loadAdminData();
+    }
+  }, [session.user?.role]);
 
   const handleToggleSuspend = async (account: CommunityAccount) => {
     try {
@@ -81,20 +82,42 @@ export function AdminDashboardView() {
     }
   };
 
+  if (authLoading) {
+    return <div className="h-64 animate-pulse rounded-[24px] border border-blush/60 bg-white" />;
+  }
+
   return (
-    <div className="w-full flex flex-col gap-10">
-      <PageHeading
-        eyebrow={isDemo ? 'Simulation & moderation' : 'Veritas Community Management'}
-        title="Community, cared for."
-        subtitle="Manage student safety, community standards, and moderation reports."
-      />
+    <div className="w-full flex flex-col gap-7 md:gap-9">
+      <section className="relative overflow-hidden rounded-[28px] bg-plum px-6 py-7 text-white shadow-vuna md:px-8 md:py-8">
+        <div className="absolute -right-12 -top-16 h-48 w-48 rounded-full bg-rose/30 blur-3xl" aria-hidden="true" />
+        <div className="absolute bottom-0 left-1/3 h-24 w-56 rounded-full bg-wine/70 blur-3xl" aria-hidden="true" />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/80">
+              <ShieldAlert className="h-3.5 w-3.5 text-blush" />
+              Secure administration
+            </div>
+            <h1 className="font-serif text-3xl font-bold tracking-tight sm:text-4xl">Community command center</h1>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/70">A focused view of member safety, moderation work, and the health of VunaChemistry.</p>
+          </div>
+          <button
+            type="button"
+            onClick={loadAdminData}
+            disabled={loading}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+        </div>
+      </section>
 
       {/* Summary Grid (4 cards: 2 columns on mobile, 4 from 800px) */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-        <div className="bg-white rounded-card-md border border-blush/60 p-5 shadow-vuna-card flex flex-col justify-between">
+        <div className="bg-white rounded-[22px] border border-blush/60 p-5 shadow-vuna-card flex flex-col justify-between transition-transform duration-200 hover:-translate-y-0.5">
           <div className="flex items-center justify-between text-stone-500 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">
-              {isDemo ? 'Demo profiles' : 'Profiles'}
+              Profiles
             </span>
             <Users className="w-4 h-4 text-wine" />
           </div>
@@ -103,10 +126,10 @@ export function AdminDashboardView() {
           </span>
         </div>
 
-        <div className="bg-white rounded-card-md border border-blush/60 p-5 shadow-vuna-card flex flex-col justify-between">
+        <div className="bg-white rounded-[22px] border border-blush/60 p-5 shadow-vuna-card flex flex-col justify-between transition-transform duration-200 hover:-translate-y-0.5">
           <div className="flex items-center justify-between text-stone-500 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">
-              {isDemo ? 'Local matches' : 'Matches'}
+              Matches
             </span>
             <Heart className="w-4 h-4 text-rose" />
           </div>
@@ -115,7 +138,7 @@ export function AdminDashboardView() {
           </span>
         </div>
 
-        <div className="bg-white rounded-card-md border border-blush/60 p-5 shadow-vuna-card flex flex-col justify-between">
+        <div className="bg-white rounded-[22px] border border-blush/60 p-5 shadow-vuna-card flex flex-col justify-between transition-transform duration-200 hover:-translate-y-0.5">
           <div className="flex items-center justify-between text-stone-500 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">
               Open reports
@@ -127,7 +150,7 @@ export function AdminDashboardView() {
           </span>
         </div>
 
-        <div className="bg-white rounded-card-md border border-blush/60 p-5 shadow-vuna-card flex flex-col justify-between">
+        <div className="bg-white rounded-[22px] border border-blush/60 p-5 shadow-vuna-card flex flex-col justify-between transition-transform duration-200 hover:-translate-y-0.5">
           <div className="flex items-center justify-between text-stone-500 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">
               Suspended

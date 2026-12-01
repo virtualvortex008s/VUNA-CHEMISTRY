@@ -10,7 +10,6 @@ import {
   Info,
   Shield,
   Flag,
-  RotateCcw,
 } from 'lucide-react';
 import { PageHeading } from '@/components/layout/PageHeading';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Buttons';
@@ -33,7 +32,7 @@ import { Profile, InterestedIn, ReportReason } from '@/types/domain';
 
 export function DiscoveryView() {
   const router = useRouter();
-  const { session, isDemo } = useAuth();
+  const { session } = useAuth();
   const { showToast } = useToast();
 
   const [queue, setQueue] = useState<Profile[]>([]);
@@ -50,7 +49,6 @@ export function DiscoveryView() {
   // Card transition & photo indicator state
   const [exitingDirection, setExitingDirection] = useState<'like' | 'pass' | null>(null);
   const [deciding, setDeciding] = useState(false);
-  const [resetting, setResetting] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
 
   // Modals state
@@ -154,23 +152,6 @@ export function DiscoveryView() {
         setQueue((prev) => [target, ...prev]);
       }
     }, 170);
-  };
-
-  const handleReset = async () => {
-    if (resetting) return;
-    setResetting(true);
-    try {
-      const backend = getBackend();
-      await backend.resetDiscovery();
-      setDepartment('all');
-      await loadQueue();
-      notifyLikesUpdated();
-      showToast('Discovery reset! Ready to explore again.', 'info');
-    } catch (err: any) {
-      showToast(err.message || 'Could not reset discovery', 'error');
-    } finally {
-      setResetting(false);
-    }
   };
 
   const handleAdjustFilters = () => {
@@ -398,13 +379,6 @@ export function DiscoveryView() {
                 ))}
               </div>
 
-              {/* Demo badge if in demo mode */}
-              {isDemo && (
-                <div className="absolute top-6 left-4 bg-white/90 backdrop-blur-sm text-wine text-[11px] font-bold px-3 py-1 rounded-full shadow-sm border border-blush/60">
-                  Demo profile
-                </div>
-              )}
-
               {/* Circular profile-details button at lower right */}
               <button
                 type="button"
@@ -499,7 +473,7 @@ export function DiscoveryView() {
         /* Warm Branded Empty State */
         <div className="w-full max-w-lg mx-auto bg-white rounded-[24px] border border-blush/60 p-8 md:p-12 text-center flex flex-col items-center justify-center shadow-vuna-card vuna-card-in">
           <div className="w-14 h-14 rounded-full bg-cream border border-blush/60 flex items-center justify-center mb-4 text-rose">
-            <RotateCcw className="w-6 h-6" />
+            <Heart className="w-6 h-6" />
           </div>
           <span className="font-script text-2xl text-rose mb-1">
             Take a breath, spark awaits.
@@ -509,19 +483,10 @@ export function DiscoveryView() {
           </h3>
           <p className="text-stone-600 text-sm md:text-base leading-relaxed mb-6 max-w-md">
             {department !== 'all'
-              ? `No more profiles match "${department}" right now. Try adjusting your filters or resetting discovery.`
+              ? `No more profiles match "${department}" right now. Try adjusting your filters and check back later.`
               : 'You have viewed everyone in your current stack. Adjust your filters or revisit discovery.'}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full sm:w-auto">
-            {isDemo && (
-              <PrimaryButton
-                onClick={handleReset}
-                disabled={resetting}
-                icon={<RotateCcw className="w-4 h-4" />}
-              >
-                {resetting ? 'Resetting...' : 'Reset discovery'}
-              </PrimaryButton>
-            )}
             <SecondaryButton
               onClick={handleAdjustFilters}
               icon={<SlidersHorizontal className="w-4 h-4" />}
@@ -547,11 +512,6 @@ export function DiscoveryView() {
                 size="custom"
                 className="w-full h-full rounded-none"
               />
-              {isDemo && (
-                <div className="absolute top-3 left-3 bg-white/90 text-wine text-[10px] font-bold px-2.5 py-1 rounded-full border border-blush">
-                  Fictional demo record
-                </div>
-              )}
             </div>
 
             <div className="flex items-center gap-2 text-xs font-semibold text-rose">
@@ -617,7 +577,11 @@ export function DiscoveryView() {
         onClose={() => setMatchedProfile(null)}
         onSendMessage={() => {
           if (!matchedProfile) return;
-          const mId = matchedId || `demo-match-${matchedProfile.id}`;
+          const mId = matchedId;
+          if (!mId) {
+            showToast('Your match was created, but the conversation could not be opened. Please try again from Matches.', 'error');
+            return;
+          }
           setMatchedProfile(null);
           router.push(`/messages?match=${mId}`);
         }}

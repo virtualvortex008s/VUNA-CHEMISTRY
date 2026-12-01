@@ -144,6 +144,36 @@ export function OnboardingView() {
     }
   };
 
+  const handleSaveForLater = async () => {
+    if (!name.trim()) {
+      showToast('Please enter your name before saving.', 'error');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const backend = getBackend();
+      const [updated] = await Promise.all([
+        backend.updateProfile({
+          displayName: name.trim(),
+          departmentName: department,
+          bio,
+          interests: selectedInterests,
+          photoUrl,
+        }),
+        backend.updateSettings({ interestedIn }),
+      ]);
+
+      updateProfileState(updated);
+      showToast('Your progress has been saved. You can finish your profile later.', 'success');
+      router.push('/profile');
+    } catch (err: any) {
+      showToast(err.message || 'Could not save your progress.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleFinish = async () => {
     setSaving(true);
     try {
@@ -369,17 +399,27 @@ export function OnboardingView() {
             </div>
 
             {/* Actions */}
-            <div className="flex items-center justify-between pt-4 border-t border-blush/40">
-              <SecondaryButton onClick={handleBack} icon={<ArrowLeft className="w-4 h-4" />}>
-                Edit
-              </SecondaryButton>
-              <PrimaryButton
-                onClick={handleFinish}
-                disabled={saving}
-                icon={<Check className="w-4 h-4" />}
+            <div className="flex flex-col gap-3 pt-4 border-t border-blush/40">
+              <div className="flex items-center justify-between gap-3">
+                <SecondaryButton onClick={handleBack} icon={<ArrowLeft className="w-4 h-4" />}>
+                  Edit
+                </SecondaryButton>
+                <PrimaryButton
+                  onClick={handleFinish}
+                  disabled={saving}
+                  icon={<Check className="w-4 h-4" />}
+                >
+                  {saving ? 'Saving...' : 'Start discovering'}
+                </PrimaryButton>
+              </div>
+              <button
+                type="button"
+                onClick={handleSaveForLater}
+                disabled={saving || uploading}
+                className="text-xs font-semibold text-wine hover:underline disabled:opacity-50"
               >
-                {saving ? 'Saving...' : 'Start discovering'}
-              </PrimaryButton>
+                Save and finish later
+              </button>
             </div>
           </div>
         )}

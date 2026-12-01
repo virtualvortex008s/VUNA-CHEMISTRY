@@ -1,10 +1,7 @@
 import React from 'react';
-import Link from 'next/link';
 import { BrandLogo } from '@/components/brand/BrandLogo';
-import { getAppMode } from '@/lib/backend';
 
 export function MarketingFooter() {
-  const isDemo = getAppMode() === 'demo';
   const currentYear = new Date().getFullYear();
 
   return (
@@ -21,20 +18,6 @@ export function MarketingFooter() {
         {/* Links and disclosures */}
         <div className="flex flex-col md:flex-row items-center gap-4 md:gap-8 text-xs text-stone-500">
           <span>&copy; {currentYear} VunaChemistry. All rights reserved.</span>
-
-          {isDemo && (
-            <div className="flex items-center gap-4">
-              <span className="bg-cream border border-blush/60 text-rose px-2.5 py-0.5 rounded-full font-medium">
-                18+ · Demo mode (fictional records)
-              </span>
-              <Link
-                href="/admin"
-                className="text-wine font-semibold hover:underline"
-              >
-                Demo Admin
-              </Link>
-            </div>
-          )}
         </div>
       </div>
     </footer>

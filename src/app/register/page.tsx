@@ -25,7 +25,6 @@ export default function RegisterPage() {
         </div>
 
         <RegistrationForm
-          onSuccess={() => router.push('/onboarding')}
           onSwitchToLogin={() => router.push('/login')}
         />
       </div>

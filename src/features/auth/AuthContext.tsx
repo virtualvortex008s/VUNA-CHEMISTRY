@@ -2,17 +2,16 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { AuthSession, SignInParams, SignUpParams } from '@/lib/backend/contracts';
-import { getBackend, getAppMode } from '@/lib/backend';
+import { getBackend } from '@/lib/backend';
 import { Profile } from '@/types/domain';
 
 interface AuthContextType {
   session: AuthSession;
   loading: boolean;
-  isDemo: boolean;
-  signIn: (params: SignInParams) => Promise<{ success: boolean; error?: string }>;
-  signUp: (params: SignUpParams) => Promise<{ success: boolean; error?: string }>;
+  signIn: (params: SignInParams) => Promise<{ success: boolean; hasProfile?: boolean; onboardingCompleted?: boolean; error?: string }>;
+  signUp: (params: SignUpParams) => Promise<{ success: boolean; requiresEmailConfirmation?: boolean; error?: string }>;
   signOut: () => Promise<void>;
-  refreshSession: () => Promise<void>;
+  refreshSession: () => Promise<AuthSession | null>;
   updateProfileState: (profile: Partial<Profile>) => void;
 }
 
@@ -21,15 +20,16 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<AuthSession>({ user: null, profile: null });
   const [loading, setLoading] = useState(true);
-  const isDemo = getAppMode() === 'demo';
 
   const refreshSession = useCallback(async () => {
     try {
       const backend = getBackend();
       const current = await backend.getCurrentSession();
       setSession(current);
+      return current;
     } catch (err) {
       console.error('Session load error', err);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -46,8 +46,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (res.error) {
         return { success: false, error: res.error };
       }
-      await refreshSession();
-      return { success: true };
+      const current = await refreshSession();
+      if (!current) {
+        return { success: false, error: 'Login succeeded, but your session could not be loaded. Please try again.' };
+      }
+      return {
+        success: true,
+        hasProfile: !!current.profile,
+        onboardingCompleted: !!current.profile?.onboardingCompleted,
+      };
     } catch (err: any) {
       return { success: false, error: err.message || 'Login failed' };
     }
@@ -57,11 +64,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const backend = getBackend();
       const res = await backend.signUp(params);
+
       if (res.error) {
         return { success: false, error: res.error };
       }
+
+      if (!res.session) {
+        return { success: true, requiresEmailConfirmation: true };
+      }
+
       await refreshSession();
-      return { success: true };
+      return { success: true, requiresEmailConfirmation: false };
     } catch (err: any) {
       return { success: false, error: err.message || 'Sign up failed' };
     }
@@ -74,10 +87,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateProfileState = (updated: Partial<Profile>) => {
-    setSession((prev) => ({
-      ...prev,
-      profile: prev.profile ? { ...prev.profile, ...updated } : null,
-    }));
+    setSession((prev) => {
+      if (!prev.user) return prev;
+
+      const profileId = updated.id || prev.profile?.id || prev.user.id;
+
+      return {
+        ...prev,
+        profile: {
+          ...(prev.profile || {
+            id: profileId,
+            displayName: prev.user.name,
+            interests: [],
+            onboardingCompleted: false,
+          }),
+          ...updated,
+          id: profileId,
+        },
+      };
+    });
   };
 
   return (
@@ -85,7 +113,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         session,
         loading,
-        isDemo,
         signIn,
         signUp,
         signOut,

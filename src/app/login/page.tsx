@@ -25,7 +25,6 @@ export default function LoginPage() {
         </div>
 
         <LoginForm
-          onSuccess={() => router.push('/discover')}
           onSwitchToRegister={() => router.push('/register')}
           onSwitchToRecovery={() => router.push('/forgot-password')}
         />

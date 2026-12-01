@@ -67,7 +67,6 @@ export interface ChemistryBackend {
     departmentId?: string;
   }): Promise<Profile[]>;
   recordDecision(targetId: string, decision: 'like' | 'pass'): Promise<DecisionResult>;
-  resetDiscovery(): Promise<void>;
 
   // Likes & Matches
   getIncomingLikes(): Promise<Profile[]>;

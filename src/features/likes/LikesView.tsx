@@ -52,7 +52,11 @@ export function LikesView() {
       notifyLikesUpdated();
 
       if (res.matchCreated) {
-        setCelebratedMatch({ profile, matchId: res.matchId || `demo-match-${profile.id}` });
+        if (res.matchId) {
+          setCelebratedMatch({ profile, matchId: res.matchId });
+        } else {
+          showToast('Your match was created. Open Matches to start the conversation.', 'success');
+        }
       } else {
         showToast(`You liked ${profile.displayName}!`, 'success');
       }

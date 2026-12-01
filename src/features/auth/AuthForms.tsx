@@ -239,6 +239,12 @@ export function RegistrationForm({
         return;
       }
 
+      if (res.requiresEmailConfirmation) {
+        showToast('Account created. Please check your email and confirm your address before logging in.', 'success');
+        setSubmitting(false);
+        return;
+      }
+
       showToast('Account created! Welcome to VunaChemistry.', 'success');
       if (onSuccess) onSuccess();
       router.push('/onboarding');
@@ -469,8 +475,11 @@ export function LoginForm({
       }
 
       showToast('Welcome back to VunaChemistry!', 'success');
+      window.dispatchEvent(new Event('vuna:show-splash'));
+      router.push(
+        res.hasProfile && res.onboardingCompleted ? '/discover' : '/profile'
+      );
       if (onSuccess) onSuccess();
-      router.push('/discover');
     } catch (err: any) {
       showToast(err.message || 'Login failed', 'error');
       setSubmitting(false);

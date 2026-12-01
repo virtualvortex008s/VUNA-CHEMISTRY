@@ -369,10 +369,7 @@ export function MessagingView() {
                 )}
 
                 {messages.map((msg) => {
-                  const isMine =
-                    msg.senderId === session.user?.id ||
-                    msg.senderId === 'demo-user-me' ||
-                    msg.senderId === 'me';
+                  const isMine = msg.senderId === session.user?.id;
                   const isSystem = msg.senderId === 'system';
 
                   if (isSystem) {

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, Bell, Eye, Heart, Trash2, LogOut, ShieldAlert } from 'lucide-react';
+import { ShieldCheck, Bell, Eye, Heart, Trash2, LogOut } from 'lucide-react';
 import { PageHeading } from '@/components/layout/PageHeading';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Buttons';
 import { DropdownSelect } from '@/components/ui/DropdownSelect';
@@ -19,7 +19,7 @@ import { InterestedIn, UserSettings } from '@/types/domain';
 
 export function SettingsView() {
   const router = useRouter();
-  const { session, isDemo, signOut } = useAuth();
+  const { session, signOut } = useAuth();
   const { showToast } = useToast();
 
   const [settings, setSettings] = useState<UserSettings>({
@@ -278,7 +278,7 @@ export function SettingsView() {
             }}
             icon={<LogOut className="w-4 h-4" />}
           >
-            {isDemo ? 'Leave demo' : 'Sign out'}
+            Sign out
           </SecondaryButton>
 
           <button
@@ -290,20 +290,6 @@ export function SettingsView() {
           </button>
         </div>
 
-        {isDemo && (
-          <div className="mt-4 pt-4 border-t border-wine/10 flex items-center justify-between">
-            <span className="text-xs text-stone-500">
-              Demo administration panel
-            </span>
-            <button
-              onClick={() => router.push('/admin')}
-              className="inline-flex items-center gap-1.5 text-xs text-wine font-semibold hover:underline"
-            >
-              <ShieldAlert className="w-4 h-4 text-rose" />
-              Open demo admin
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Account Deletion Dialog */}
@@ -315,9 +301,7 @@ export function SettingsView() {
       >
         <div className="flex flex-col gap-4">
           <div className="bg-rose/10 border border-rose/20 rounded-xl p-4 text-xs text-rose leading-relaxed">
-            {isDemo
-              ? 'Demo mode note: This will reset your local demo session and clear your browser storage namespace.'
-              : 'All your profile photos, messages, and settings will be permanently deleted.'}
+            All your profile photos, messages, and settings will be permanently deleted.
           </div>
 
           <div className="flex items-center justify-end gap-3 mt-4">

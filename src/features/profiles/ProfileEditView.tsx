@@ -21,6 +21,7 @@ import {
   normalizeInterestedIn,
 } from '@/lib/preferences';
 import { InterestedIn } from '@/types/domain';
+import { ProfilePhotoGallery } from './ProfilePhotoGallery';
 
 const INTEREST_OPTIONS = [
   'Music',
@@ -217,6 +218,10 @@ export function ProfileEditView() {
                 </span>
               )}
             </div>
+          </div>
+
+          <div className="rounded-2xl border border-blush/50 bg-white p-4 sm:p-5">
+            <ProfilePhotoGallery initialPhotoUrl={profile?.photoUrl || ''} />
           </div>
 
           <FormField label="Full Name" required>

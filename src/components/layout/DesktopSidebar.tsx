@@ -19,7 +19,7 @@ import { useIncomingLikesCount } from '@/lib/use-incoming-likes-count';
 export function DesktopSidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { isDemo, signOut } = useAuth();
+  const { session, signOut } = useAuth();
   const incomingLikesCount = useIncomingLikesCount();
 
   const navItems = [
@@ -87,27 +87,23 @@ export function DesktopSidebar() {
 
       {/* Lower Section */}
       <div className="pt-6 border-t border-wine/10 flex flex-col gap-2">
-        <Link
-          href="/admin"
-          className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold text-stone-600 hover:text-wine hover:bg-cream/50 active:scale-[0.98] transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose"
-        >
-          <ShieldAlert className="w-4 h-4 text-rose" />
-          <span>{isDemo ? 'Demo Admin' : 'Administration'}</span>
-        </Link>
+        {session.user?.role === 'admin' && (
+          <Link
+            href="/admin"
+            className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold text-stone-600 hover:text-wine hover:bg-cream/50 active:scale-[0.98] transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose"
+          >
+            <ShieldAlert className="w-4 h-4 text-rose" />
+            <span>Administration</span>
+          </Link>
+        )}
 
         <button
           onClick={handleSignOut}
           className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold text-wine/80 hover:text-wine hover:bg-cream/50 active:scale-[0.98] transition-all duration-150 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-rose"
         >
           <LogOut className="w-4 h-4" />
-          <span>{isDemo ? 'Leave demo' : 'Sign out'}</span>
+          <span>Sign out</span>
         </button>
-
-        {isDemo && (
-          <p className="text-[10px] text-stone-400 px-4 mt-2 leading-snug">
-            Demo mode active. Fictional profiles and isolated browser state.
-          </p>
-        )}
       </div>
     </aside>
   );

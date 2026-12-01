@@ -37,7 +37,6 @@ export interface Profile {
   onboardingCompleted: boolean;
   createdAt?: string;
   updatedAt?: string;
-  isDemo?: boolean;
 }
 
 export interface UserSettings {
